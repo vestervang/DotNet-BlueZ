@@ -137,7 +137,7 @@ namespace vestervang.DotNetBlueZ
             add
             {
                 m_disconnected += value;
-                FireEventIfPropertyAlreadyTrueAsync(m_resolved, "Connected");
+                FireEventIfPropertyAlreadyFalseAsync(m_disconnected, "Connected");
             }
             remove => m_disconnected -= value;
         }
@@ -194,6 +194,21 @@ namespace vestervang.DotNetBlueZ
             catch (Exception ex)
             {
                 Console.WriteLine($"Error checking if '{prop}' is already true: {ex}");
+            }
+        }
+
+        private async void FireEventIfPropertyAlreadyFalseAsync(DeviceEventHandlerAsync handler, string prop)
+        {
+            try
+            {
+                var value = await m_proxy.GetAsync<bool>(prop);
+                if (!value)
+                    // TODO: Suppress duplicate event from OnPropertyChanges.
+                    handler?.Invoke(this, new BlueZEventArgs(false));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error checking if '{prop}' is already false: {ex}");
             }
         }
 
