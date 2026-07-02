@@ -57,25 +57,24 @@ namespace vestervang.DotNetBlueZ
             new ConcurrentDictionary<string, IGattService1>();
         public static async Task<IGattService1> GetServiceAsync(this IDevice1 device, string serviceUUID)
         {
+            var devicePath = device.ObjectPath.ToString();
+            var serviceKey = devicePath + serviceUUID.ToLowerInvariant();
+
+            if (ServiceCache.TryGetValue(serviceKey, out var cached))
+            {
+                return cached;
+            }
+
             var services =
                 await BlueZManager.GetProxiesAsync<IGattService1>(BluezConstants.GattServiceInterface, device);
-
-            var devicePath = device.ObjectPath.ToString();
 
             foreach (var service in services)
             {
                 var uuid = await service.GetUUIDAsync();
 
-                var serviceKey = devicePath + uuid;
-
-                if (ServiceCache.ContainsKey(serviceKey))
-                {
-                    return ServiceCache[serviceKey];
-                }
-
                 if (string.Equals(uuid, serviceUUID, StringComparison.OrdinalIgnoreCase))
                 {
-                    ServiceCache.Add(serviceKey, service);
+                    ServiceCache[serviceKey] = service;
                     return service;
                 }
             }
